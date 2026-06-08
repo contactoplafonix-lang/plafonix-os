@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Plafonix OS</title>
+    <link href='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.css' rel='stylesheet' />
+    <script src='https://cdn.jsdelivr.net/npm/fullcalendar@6.1.10/index.global.min.js'></script>
+    <style>
+        body { font-family: Arial; margin: 20px; background: #f0f2f5; }
+        #calendar { max-width: 1000px; margin: auto; background: white; padding: 20px; border-radius: 15px; }
+    </style>
+</head>
+<body>
+    <div id='calendar'></div>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const calendarEl = document.getElementById('calendar');
+            const calendar = new FullCalendar.Calendar(calendarEl, {
+                initialView: 'timeGridWeek',
+                locale: 'es',
+                headerToolbar: {
+                    left: 'prev,next today',
+                    center: 'title',
+                    right: 'timeGridDay,timeGridWeek'
+                },
+                events: function(info, success, failure) {
+                    fetch('http://localhost:3001/api/agenda')
+                        .then(res => res.json())
+                        .then(data => {
+                            const events = data.map(e => ({
+                                id: e.id,
+                                title: e.titulo,
+                                start: e.inicio,
+                                end: e.fin
+                            }));
+                            success(events);
+                        })
+                        .catch(err => failure(err));
+                },
+                selectable: true,
+                select: function(info) {
+                    const title = prompt('Nombre de la actividad');
+                    if (title) {
+                        fetch('http://localhost:3001/api/agenda', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                titulo: title,
+                                inicio: info.startStr,
+                                fin: info.endStr
+                            })
+                        }).then(() => calendar.refetchEvents());
+                    }
+                },
+                eventClick: function(info) {
+                    if (confirm('Eliminar?')) {
+                        fetch(`http://localhost:3001/api/agenda/${info.event.id}`, { method: 'DELETE' })
+                            .then(() => calendar.refetchEvents());
+                    }
+                }
+            });
+            calendar.render();
+        });
+    </script>
+</body>
+</html>

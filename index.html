@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Plafonix OS – Diseño Completo</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:'Inter',sans-serif;}
+        body{background:#f5f7fb;padding:20px;}
+        .dashboard{max-width:1400px;margin:0 auto;display:grid;grid-template-columns:280px 1fr 340px;gap:20px;align-items:start;}
+        .card{background:white;border-radius:1.5rem;box-shadow:0 8px 20px rgba(0,0,0,0.03),0 2px 4px rgba(0,0,0,0.05);overflow:hidden;padding:1rem 0;border:1px solid #eef2f6;}
+        .card-header{padding:0 1rem 0.75rem 1rem;border-bottom:1px solid #eef2f6;font-weight:700;font-size:1.1rem;color:#1e2a3e;}
+        .jefes-list{display:flex;flex-direction:column;gap:0.25rem;}
+        .jefe-item{padding:0.75rem 1rem;margin:0 0.5rem;border-radius:1rem;cursor:pointer;font-weight:500;color:#2c3e50;background:transparent;transition:all 0.15s;}
+        .jefe-item:hover{background:#f1f5f9;transform:translateX(2px);}
+        .panel-central{background:white;border-radius:1.5rem;padding:1.5rem;min-height:500px;box-shadow:0 8px 20px rgba(0,0,0,0.02);border:1px solid #eef2f6;}
+        .agente-item{display:inline-block;background:#eef2ff;margin:0.25rem;padding:0.4rem 1rem;border-radius:2rem;font-size:0.8rem;cursor:pointer;transition:all 0.1s;color:#1e2a3e;}
+        .agente-item:hover{background:#c7d2fe;transform:scale(1.02);}
+        .mini-pantalla{margin-top:1.5rem;padding:1rem;background:#f8fafc;border-radius:1rem;border:1px solid #e2e8f0;}
+        .btn{background:#4f46e5;border:none;padding:0.5rem 1rem;border-radius:2rem;color:white;font-weight:600;cursor:pointer;margin-top:0.5rem;transition:all 0.1s;}
+        .btn:hover{background:#4338ca;transform:scale(1.02);}
+        .chat-messages{background:#f8f9fa;border-radius:1rem;padding:0.75rem;height:300px;overflow-y:auto;font-size:0.85rem;}
+        .message{margin-bottom:0.5rem;padding:0.5rem 0.75rem;border-radius:1rem;max-width:85%;}
+        .message.user{background:#4f46e5;color:white;margin-left:auto;text-align:right;}
+        .message.nova{background:#e2e8f0;color:#1e293b;}
+        .chat-input{display:flex;gap:0.5rem;margin-top:0.75rem;}
+        .chat-input input{flex:1;padding:0.5rem 1rem;border-radius:2rem;border:1px solid #cbd5e1;background:white;}
+        .chat-input button{background:#4f46e5;border:none;padding:0.5rem 1rem;border-radius:2rem;color:white;font-weight:600;cursor:pointer;}
+        .badge{background:#e2e3e8;padding:2px 8px;border-radius:20px;font-size:0.7rem;}
+        .linea-tiempo{display:flex;gap:8px;overflow-x:auto;padding:8px 0;}
+        .burbuja{background:#dbeafe;padding:4px 12px;border-radius:20px;font-size:0.7rem;white-space:nowrap;color:#1e2a3e;}
+        .form-group{margin-bottom:1rem;}
+        .form-group label{display:block;font-weight:500;margin-bottom:0.25rem;color:#1e2a3e;}
+        input,select{width:100%;padding:0.5rem;border-radius:1rem;border:1px solid #cbd5e1;background:white;}
+        @media (max-width:1000px){.dashboard{grid-template-columns:1fr;}}
+    </style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="card">
+        <div class="card-header">📁 JEFES</div>
+        <div class="jefes-list" id="listaJefes"></div>
+    </div>
+    <div class="panel-central" id="panelCentral">
+        <p style="color: #4b5563;">Selecciona un jefe y un agente.</p>
+    </div>
+    <div>
+        <div class="card" style="margin-bottom:20px;">
+            <div class="card-header">💬 NOVA · Proactiva</div>
+            <div style="padding:0 1rem 1rem 1rem;">
+                <div class="chat-messages" id="novaChat">
+                    <div class="message nova"><strong>Nova:</strong> Sistema listo. Diseño completo aplicado.</div>
+                </div>
+                <div class="chat-input">
+                    <input type="text" id="novaInput" placeholder="Escribe un mensaje...">
+                    <button id="enviarMensaje">Enviar</button>
+                </div>
+            </div>
+        </div>
+        <div class="card">
+            <div class="card-header">⏰ ATA · Línea de tiempo</div>
+            <div style="padding:0 1rem 1rem 1rem;">
+                <div id="lineaTiempo" class="linea-tiempo"></div>
+                <div id="cronometro" class="badge" style="margin-top:8px;">⏱️ Tiempo productivo: 00:00:00</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const agentesPorJefe = {
+        "VIDA": ["Doctor","Sueño","Chef","Entrenador","Psicólogo Clara","Outfit","Mochila","Cuidado Personal","Hogar","Educación","Documentos","Movilidad"],
+        "OPERACIONES": ["Admin Obras","Encargado de Obra","Atención Cliente","Inventario Materiales","Admin Personal","Admin Proveedores","Programador Visitas","Calculadora"],
+        "FINANZAS": ["Custodio Cuentas","Planificador Semanal","Validador Pagos","Gestor Metas","Contralor Ingresos"],
+        "MARKETING": ["Estratega Contenido","Directora Diseño (Diana)","Gestor Redes Sociales","Gestor Página Web","Encargado Campañas"],
+        "DATOS": ["Centro de Datos (DGDC)"],
+        "CREC": ["Analizador Estado","Asignador Objetivos","Evaluador Progreso","Controlador Expansión","Motor Reemplazo"],
+        "ATA": ["Calendario","Agenda","Reloj","Despertador","Alarmas","Recordatorios","Block Notas"],
+        "REPORTES": ["Jefe Reportes","Receptor","Clasificador","Validador","Distribuidor","Historiador"],
+        "LEGAL": ["Gestor Contratos","Seguro Social","Auditor Fiscal","Defensor Legal","Negociador Deudas"]
+    };
+    let salud = { energia: 75, presion: "118/76" };
+    let sueno = { horas: 7.2, calidad: "buena" };
+    let ejercicio = { realizado: false };
+    let leads = [];
+
+    const eventBus = { listeners: {}, emit(e,d){ if(this.listeners[e]) this.listeners[e].forEach(f=>f(d)); if(this.listeners['*']) this.listeners['*'].forEach(f=>f(e,d)); }, on(e,f){ if(!this.listeners[e]) this.listeners[e]=[]; this.listeners[e].push(f); } };
+    setInterval(()=>{
+        if(salud.energia<40) eventBus.emit('energia-baja',{});
+        if(sueno.horas<6) eventBus.emit('sueño-insuficiente',{});
+        if(!ejercicio.realizado && new Date().getHours()>=18) eventBus.emit('ejercicio-pendiente',{});
+    },15000);
+    eventBus.on('energia-baja',()=>agregarMensajeNova("⚠️ Doctor: energía baja. Chef sugiere snack.", "nova"));
+    eventBus.on('sueño-insuficiente',()=>agregarMensajeNova("😴 Sueño: poco descanso. ATA ajustará alarma.", "nova"));
+    eventBus.on('ejercicio-pendiente',()=>agregarMensajeNova("🏋️ Entrenador: ¿Ejercicio hoy? 15 min bastan.", "nova"));
+
+    const novaChat = document.getElementById("novaChat");
+    const novaInput = document.getElementById("novaInput");
+    function agregarMensajeNova(texto, tipo="nova"){
+        const msg=document.createElement("div");
+        msg.classList.add("message",tipo);
+        msg.innerHTML=`<strong>${tipo==="user"?"Tú":"Nova"}:</strong> ${texto}`;
+        novaChat.appendChild(msg);
+        novaChat.scrollTop=novaChat.scrollHeight;
+    }
+    function responderNova(m){
+        let resp="";
+        if(m.includes("calculadora")||m.includes("cotizar")) resp="Calculadora en OPERACIONES. Puedes generar cotización.";
+        else if(m.includes("doctor")) resp=`Doctor: energía ${salud.energia}%, presión ${salud.presion}.`;
+        else if(m.includes("sueño")) resp=`Sueño: ${sueno.horas}h, calidad ${sueno.calidad}.`;
+        else resp="Entendido. Uso la información de los agentes.";
+        agregarMensajeNova(resp,"nova");
+    }
+    document.getElementById("enviarMensaje").onclick=()=>{
+        let txt=novaInput.value.trim();
+        if(!txt) return;
+        agregarMensajeNova(txt,"user");
+        novaInput.value="";
+        responderNova(txt.toLowerCase());
+    };
+    novaInput.addEventListener("keypress", (e) => { if (e.key === "Enter") document.getElementById("enviarMensaje").click(); });
+
+    function mostrarAgentes(jefe){
+        const agentes=agentesPorJefe[jefe]||[];
+        let html=`<h3 style="color: #1e2a3e; margin-bottom:1rem;">📂 ${jefe}</h3><div>`;
+        agentes.forEach(ag=>html+=`<span class="agente-item" data-agente="${ag}">${ag}</span>`);
+        html+=`</div><div id="pantallaAgente" class="mini-pantalla"><p style="color: #4b5563;">Selecciona un agente.</p></div>`;
+        document.getElementById("panelCentral").innerHTML=html;
+        document.querySelectorAll(".agente-item").forEach(el=>{
+            el.addEventListener("click",()=>abrirAgente(jefe,el.getAttribute("data-agente")));
+        });
+    }
+
+    function abrirAgente(jefe,nombre){
+        let contenido=`<h3 style="color: #1e2a3e;">${jefe} / ${nombre}</h3><div class="mini-pantalla">`;
+        if(jefe==="OPERACIONES" && nombre==="Calculadora"){
+            contenido+=`
+                <h4 style="color: #1e2a3e;">🧮 Cotizador rápido (B1-B3)</h4>
+                <div class="form-group"><label>Nombre</label><input type="text" id="cliNombre" placeholder="Cliente"></div>
+                <div class="form-group"><label>Teléfono</label><input type="text" id="cliTelefono"></div>
+                <div class="form-group"><label>Dirección obra</label><input type="text" id="cliDireccion"></div>
+                <div class="form-group"><label>Tipo servicio</label><select id="cliServicio"><option>MMO</option><option>MO</option><option>Venta</option></select></div>
+                <div class="form-group"><label>Material</label><select id="material"><option>Tablaroca RH</option><option>Perfil canal</option></select></div>
+                <div class="form-group"><label>m²</label><input type="number" id="metros" value="50"></div>
+                <button class="btn" id="calcularBtn">Calcular total</button>
+                <div id="totalCalculado" style="margin-top:1rem; font-weight:bold; color:#4f46e5;"></div>
+                <button class="btn btn-success" id="enviarLeadBtn">📨 Enviar cotización</button>
+                <hr><h4 style="color: #1e2a3e;">📋 Leads recibidos (panel interno)</h4>
+                <div id="listaLeads"></div>
+            `;
+            setTimeout(() => {
+                const calBtn = document.getElementById("calcularBtn");
+                if(calBtn) calBtn.onclick = () => {
+                    let m = parseFloat(document.getElementById("metros").value) || 0;
+                    let total = m * 350;
+                    document.getElementById("totalCalculado").innerText = `Total estimado: $${total.toLocaleString()}`;
+                };
+                const leadBtn = document.getElementById("enviarLeadBtn");
+                if(leadBtn) leadBtn.onclick = async () => {
+                    const nombre = document.getElementById("cliNombre").value;
+                    if(nombre) leads.push({ nombre, fecha: new Date().toLocaleString() });
+                    document.getElementById("listaLeads").innerHTML = leads.map(l => `<div>📌 ${l.nombre} - ${l.fecha}</div>`).join('');
+                    agregarMensajeNova(`Nuevo lead de ${nombre}`, "nova");
+                };
+            }, 10);
+        } else {
+            contenido+=`<p style="color: #4b5563;">Mini pantalla de ${nombre} (personalización en desarrollo).</p><button class="btn" onclick="agregarMensajeNova('Acción solicitada a ${nombre}','user')">✅ Solicitar acción</button>`;
+        }
+        contenido+=`</div><button class="btn" style="margin-top:1rem; background: #6b7280;" onclick="mostrarAgentes('${jefe}')">◀ Volver</button>`;
+        document.getElementById("panelCentral").innerHTML=contenido;
+    }
+
+    function cargarJefes(){
+        const cont=document.getElementById("listaJefes");
+        cont.innerHTML="";
+        Object.keys(agentesPorJefe).forEach(j=>{
+            let div=document.createElement("div");
+            div.className="jefe-item";
+            div.innerText=j;
+            div.onclick=()=>mostrarAgentes(j);
+            cont.appendChild(div);
+        });
+    }
+
+    const actividades=["06:00 Despertar","07:30 Ducha","08:00 Mochila","09:00 Obra","13:00 Comida","15:00 Ejercicio","22:00 Reporte"];
+    document.getElementById("lineaTiempo").innerHTML=actividades.map(a=>`<div class="burbuja">⏰ ${a}</div>`).join('');
+    let seg=0; setInterval(()=>{seg++; let h=Math.floor(seg/3600),m=Math.floor((seg%3600)/60),s=seg%60; document.getElementById("cronometro").innerHTML=`⏱️ Tiempo: ${h.toString().padStart(2,'0')}:${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`; },1000);
+
+    cargarJefes();
+    agregarMensajeNova("✅ Sistema listo. Diseño completo aplicado.", "nova");
+</script>
+</body>
+</html>
